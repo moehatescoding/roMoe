@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>roMoe Automation Agent</title>
+  <meta name="description" content="roMoe is an agentic automation bot that watches workflows executes tasks and removes repetitive work" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* RESET */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; cursor: none; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      background: #ffffff;
+      color: #000000;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    a, button { cursor: none; }
+
+    /* CUSTOM CURSOR */
+    #cursor {
+      position: fixed;
+      width: 16px;
+      height: 16px;
+      background: #000;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease, width 0.2s ease, height 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.8), 0 2px 4px rgba(0,0,0,0.6);
+      will-change: transform;
+    }
+
+    #cursor-ring {
+      position: fixed;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(0,0,0,0.3);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: all 0.18s ease;
+      will-change: transform;
+    }
+
+    body.cursor-hover #cursor {
+       width: 22px;
+       height: 22px;
+       box-shadow: 0 6px 24px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.7);
+    }
+
+    body.cursor-hover #cursor-ring {
+      width: 52px;
+      height: 52px;
+      border-color: rgba(0,0,0,0.5);
+    }
+
+    /* inverted cursor on dark sections */
+    body.cursor-light #cursor {
+      background: #fff;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.8);
+    }
+    body.cursor-light #cursor-ring {
+      border-color: rgba(255,255,255,0.4);
+    }
+
+    /* NAVBAR */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 200;
+      padding: 0 60px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border-bottom: 1px solid #e8e8e8;
+    }
+
+    .nav-logo {
+      font-size: 1.45rem; /* much larger logo text */
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      color: #000;
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: #000;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      transition: opacity 0.2s;
+    }
+
+    .nav-links a:hover { opacity: 0.45; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 32px;
+      border-radius: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      text-decoration: none;
+      border: 1.5px solid #000;
+      background: #fff;
+      color: #000;
+      transition: background 0.22s ease, color 0.22s ease;
+      cursor: none;
+      text-align: center;
+    }
+
+    .btn:hover {
+      background: #000;
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: #000;
+      color: #000;
+    }
+
+    .btn-ghost:hover {
+      background: #000;
+      color: #fff;
+    }
+
+    .btn-inv {
+      border-color: #fff;
+      background: transparent;
+      color: #fff;
+    }
+
+    .btn-inv:hover {
+      background: #fff;
+      color: #000;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-demo {
+      padding: 8px 20px;
+      border: 1.5px solid #000;
+      background: #fff;
+      color: #000 !important;
+      font-weight: 600 !important;
+      font-size: 0.8rem !important;
+      transition: background 0.22s ease, color 0.22s ease !important;
+    }
+    .nav-demo:hover {
+      background: #000 !important;
+      color: #fff !important;
+      opacity: 1 !important;
+    }
+
+    /* SECTIONS CONFIG */
+    .full-section {
+      position: relative;
+      width: 100%;
+      height: 100svh;
+      min-height: 800px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .full-section.center {
+      justify-content: center;
+    }
+    .full-section.end {
+      justify-content: flex-end; /* Text on right */
+    }
+
+    .section-media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .section-media video,
+    .section-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .overlay-white {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.42);
+      z-index: 1;
+    }
+
+    .overlay-dark {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.52);
+      z-index: 1;
+    }
+    
+    .overlay-fade-left {
+      position:absolute;
+      inset:0;
+      z-index:1;
+      background: linear-gradient(
+        to right,
+        rgba(255,255,255,0.85) 0%,
+        rgba(255,255,255,0.65) 48%,
+        rgba(255,255,255,0) 80%
+      );
+    }
+    
+    .overlay-fade-right {
+      position:absolute;
+      inset:0;
+      z-index:1;
+      background: linear-gradient(
+        to left,
+        rgba(255,255,255,0.85) 0%,
+        rgba(255,255,255,0.65) 48%,
+        rgba(255,255,255,0) 80%
+      );
+    }
+
+    .overlay-fade-left-dark {
+      position:absolute;
+      inset:0;
+      z-index:1;
+      background: linear-gradient(
+        to right,
+        rgba(0,0,0,0.85) 0%,
+        rgba(0,0,0,0.65) 48%,
+        rgba(0,0,0,0) 80%
+      );
+    }
+
+    .overlay-fade-right-dark {
+      position:absolute;
+      inset:0;
+      z-index:1;
+      background: linear-gradient(
+        to left,
+        rgba(0,0,0,0.85) 0%,
+        rgba(0,0,0,0.65) 48%,
+        rgba(0,0,0,0) 80%
+      );
+    }
+
+    /* TYPOGRAPHY */
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 0 24px;
+      width: 100%;
+      max-width: 1200px; /* Increased to allow one-line text to center correctly without clipping/pushing right */
+      will-change: transform;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4.5vw, 4rem); /* reduced size so it fits on one line */
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      color: #000;
+      margin-bottom: 24px;
+      white-space: nowrap; /* force single line */
+    }
+
+    .hero-sub {
+      font-size: clamp(0.95rem, 1.5vw, 1.15rem);
+      font-weight: 400;
+      color: #000;
+      opacity: 0.7;
+      max-width: 600px;
+      margin: 0 auto 40px;
+      line-height: 1.6;
+    }
+
+    .section-text {
+      position: relative;
+      z-index: 2;
+      padding: 80px 80px;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .s-title {
+      font-size: clamp(2.2rem, 4.5vw, 4rem);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      margin-bottom: 24px;
+      color: #000;
+    }
+
+    .s-desc {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      opacity: 0.7;
+      margin-bottom: 32px;
+      color: #000;
+    }
+
+    .s-title.light, .s-desc.light {
+      color: #fff;
+    }
+
+    .s-desc.light {
+      opacity: 0.8;
+    }
+
+    .feature-item {
+      margin-bottom: 24px;
+    }
+    
+    .feature-item h4 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.5px;
+      color: inherit;
+    }
+
+    .feature-item p {
+      font-size: 0.95rem;
+      opacity: 0.7;
+      line-height: 1.5;
+      color: inherit;
+    }
+
+    /* SCROLL INDICATOR */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scroll-indicator span {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #000;
+      opacity: 0.4;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: #000;
+      opacity: 0.25;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scroll-line::after {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      animation: line-drop 2s ease-in-out infinite;
+    }
+
+    @keyframes line-drop {
+      0% { top: -100%; opacity: 0; }
+      40% { opacity: 0.8; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* CTA SECTION */
+    #cta {
+      background: #fff;
+      padding: 160px 60px;
+      text-align: center;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .cta-title {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: -2.5px;
+      line-height: 1.05;
+      color: #000;
+      max-width: 800px;
+      margin: 0 auto 32px;
+    }
+
+    .cta-sub {
+      font-size: 1.1rem;
+      opacity: 0.6;
+      max-width: 500px;
+      margin: 0 auto 48px;
+      line-height: 1.6;
+    }
+
+    /* BOOKING SECTION */
+    #booking {
+      background: #ffffff;
+      padding: 140px 60px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .booking-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 100px;
+      align-items: center;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .booking-text {
+      max-width: 520px;
+    }
+
+    .booking-title {
+      font-size: clamp(2.5rem, 5vw, 3.8rem);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      color: #000;
+      margin-bottom: 24px;
+    }
+
+    .booking-desc {
+      font-size: 1.05rem;
+      opacity: 0.7;
+      line-height: 1.7;
+      margin-bottom: 24px;
+      color: #000;
+    }
+
+    .booking-widget-wrapper {
+      background: #fafafa;
+      border: 1px solid #eaeaea;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .contact-instead {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      padding: 10px 24px;
+    }
+
+    /* FOOTER */
+    footer {
+      background: #000;
+      padding: 48px 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-logo {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    .footer-copy {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 0.3px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .footer-links a {
+      color: rgba(255,255,255,0.35);
+      text-decoration: none;
+      font-size: 0.78rem;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: #fff; }
+
+    /* SCROLL REVEAL */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.9s cubic-bezier(.22,.68,0,1.1), transform 0.9s cubic-bezier(.22,.68,0,1.1);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    .d1 { transition-delay: 0.05s; }
+    .d2 { transition-delay: 0.1s; }
+    .d3 { transition-delay: 0.15s; }
+    .d4 { transition-delay: 0.2s; }
+    .d5 { transition-delay: 0.25s; }
+    .d6 { transition-delay: 0.3s; }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      .nav-links { display: none; }
+      .section-text { padding: 60px 24px; max-width: 100%; }
+      #cta { padding: 100px 24px; }
+      #booking { padding: 100px 24px; }
+      .booking-container {
+        grid-template-columns: 1fr;
+        gap: 60px;
+      }
+      footer { flex-direction: column; gap: 16px; text-align: center; padding: 40px 24px; }
+      .footer-links { justify-content: center; }
+      .overlay-fade-left, .overlay-fade-right { background: rgba(255,255,255,0.7) !important; }
+      .overlay-fade-left-dark, .overlay-fade-right-dark { background: rgba(0,0,0,0.7) !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- NAVBAR -->
+  <nav>
+    <a href="#" class="nav-logo">roMoe</a>
+    <ul class="nav-links">
+      <li><a href="#section2">Features</a></li>
+      <li><a href="#section3">Agent</a></li>
+      <li><a href="#section4">Capabilities</a></li>
+      <li><a href="#section2" class="nav-demo">Watch Demo</a></li>
+    </ul>
+  </nav>
+
+  <!-- SECTION 1: HERO -->
+  <section id="hero" class="full-section center">
+    <div class="section-media" id="heroMedia">
+      <video autoplay loop muted playsinline preload="auto" id="heroVideo">
+        <source src="Media1/Romoe video 1.mp4" type="video/mp4" />
+      </video>
+    </div>
+    <div class="overlay-white"></div>
+
+    <div class="hero-content" id="heroContent">
+      <h1 class="hero-title">
+        The Agent That Automates Your Work
+      </h1>
+      <p class="hero-sub">
+        roMoe is an agentic automation system that monitors workflows gathers information and executes tasks automatically.
+      </p>
+      <div class="btn-group">
+        <a href="#cta" class="btn">Start Automating</a>
+        <a href="#section2" class="btn btn-ghost">See How It Works</a>
+      </div>
+    </div>
+
+    <div class="scroll-indicator">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="section2" class="full-section">
+    <div class="section-media">
+      <video autoplay loop muted playsinline preload="auto">
+        <source src="Media2/video 2.mp4" type="video/mp4" />
+      </video>
+    </div>
+    <div class="overlay-fade-left-dark"></div>
+
+    <div class="section-text" style="color: #fff;">
+      <h2 class="s-title light reveal d1">
+        Autonomous Workflows Not Just Prompts
+      </h2>
+      <p class="s-desc light reveal d2">
+        roMoe executes tasks across tools data sources and application interfaces.
+      </p>
+      <p class="s-desc light reveal d3">
+        Instead of asking artificial intelligence tools the same question repeatedly roMoe observes events gathers information and completes workflows automatically.
+      </p>
+      <a href="#cta" class="btn btn-inv reveal d4">Learn More</a>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="section3" class="full-section end">
+    <div class="section-media">
+      <img
+        src="Media3/Keep_the_robot_slightly_on_left__2k_delpmaspu.png"
+        alt="roMoe Automation Agent"
+        loading="lazy"
+        id="robotImg"
+      />
+    </div>
+    <div class="overlay-fade-right"></div>
+
+    <div class="section-text">
+      <h2 class="s-title reveal d1">Connected Intelligence</h2>
+      <p class="s-desc reveal d2">
+        roMoe works alongside specialized artificial intelligence systems to execute complex tasks efficiently.
+      </p>
+
+      <div class="feature-item reveal d3">
+        <h4>OpenAI Agents</h4>
+        <p>Used for structured reasoning code execution and task planning.</p>
+      </div>
+      
+      <div class="feature-item reveal d4">
+        <h4>Perplexity</h4>
+        <p>Used for real time research and information discovery.</p>
+      </div>
+
+      <div class="feature-item reveal d5">
+        <h4>Claude</h4>
+        <p>Used for long context reasoning and document understanding.</p>
+      </div>
+
+      <div class="feature-item reveal d6">
+        <h4>Automation APIs</h4>
+        <p>Allow roMoe to connect with external tools databases and workflow systems.</p>
+      </div>
+
+      <p class="s-desc reveal d6" style="margin-top: 32px;">
+        roMoe acts as the orchestrator coordinating multiple agents to complete tasks from start to finish.
+      </p>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="section4" class="full-section">
+    <div class="section-media">
+      <img
+        src="Media4/Codes_on_the_screen_make_that_desktop_carbon_fibre_delpmaspu.png"
+        alt="Automations roMoe Can Run"
+        loading="lazy"
+      />
+    </div>
+    <div class="overlay-fade-left"></div>
+
+    <div class="section-text">
+      <h2 class="s-title reveal d1">Automations roMoe Can Run</h2>
+      
+      <div class="feature-item reveal d2">
+        <h4>Research Automation</h4>
+        <p>Real scenarios like a daily competitor intelligence report or automated product research brief. roMoe gathers information from research systems summarizes insights and produces structured reports.</p>
+      </div>
+
+      <div class="feature-item reveal d3">
+        <h4>Content Production</h4>
+        <p>Create outlines generate drafts and prepare publish ready content automatically.</p>
+      </div>
+
+      <div class="feature-item reveal d4">
+        <h4>Data Monitoring</h4>
+        <p>Real time dashboard monitoring. Track metrics observe dashboards and notify users when important changes occur.</p>
+      </div>
+
+      <div class="feature-item reveal d5">
+        <h4>Workflow Execution</h4>
+        <p>End to end workflow execution. Trigger tasks across tools update systems and run scheduled operations.</p>
+      </div>
+
+      <div class="feature-item reveal d6">
+        <h4>Knowledge Processing</h4>
+        <p>Read documents extract insights and organize knowledge into structured systems.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="section5" class="full-section end">
+    <div class="section-media">
+      <img
+        src="Media5/download.png"
+        alt="How roMoe Works"
+        loading="lazy"
+      />
+    </div>
+    <div class="overlay-fade-right-dark"></div>
+
+    <div class="section-text" style="color: #fff;">
+      <h2 class="s-title light reveal d1">How roMoe Works</h2>
+
+      <div class="feature-item reveal d2">
+        <h4 style="color: #fff;">Observation Layer</h4>
+        <p style="color: #fff;">Monitors events inputs and data streams.</p>
+      </div>
+
+      <div class="feature-item reveal d3">
+        <h4 style="color: #fff;">Reasoning Layer</h4>
+        <p style="color: #fff;">Artificial intelligence models analyze context and determine the next action.</p>
+      </div>
+
+      <div class="feature-item reveal d4">
+        <h4 style="color: #fff;">Execution Layer</h4>
+        <p style="color: #fff;">Triggers tools interfaces and automation systems to complete tasks.</p>
+      </div>
+
+      <div class="feature-item reveal d5">
+        <h4 style="color: #fff;">Feedback Layer</h4>
+        <p style="color: #fff;">Reports outcomes and continuously improves execution.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA SECTION -->
+  <section id="cta">
+    <div class="cta-text">
+      <h2 class="cta-title reveal d1">
+        Automation That Executes
+      </h2>
+      <p class="cta-sub reveal d2">
+        roMoe moves beyond static artificial intelligence tools.<br/><br/>
+        It observes reasons and acts allowing complex digital work to run automatically.
+      </p>
+      <div class="btn-group reveal d3">
+        <a href="#" class="btn">Start Automating with roMoe</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOKING SECTION -->
+  <section id="booking">
+    <div class="booking-container">
+      <div class="booking-text">
+        <h2 class="booking-title reveal d1">
+          See What roMoe Could Automate For Your Business
+        </h2>
+        <p class="booking-desc reveal d2">
+          Speak with us to understand how roMoe can automate repetitive tasks connect tools and streamline digital workflows.
+        </p>
+        <p class="booking-desc reveal d3">
+          During the call we can review your current processes identify opportunities for automation and outline practical workflows that roMoe can run for your business.
+        </p>
+      </div>
+
+      <div class="booking-widget-wrapper reveal d4">
+        <!-- Google Calendar Appointment Scheduling embed -->
+        <!-- Added grayscale filter to force removal of native blue accents, maintaining strict B&W -->
+        <iframe src="https://calendar.google.com/calendar/embed?src=tisyedmohiuddin%40gmail.com&ctz=Asia%2FKolkata&bgcolor=%23FFFFFF&color=%23000000" style="border: 0; filter: grayscale(100%) contrast(1.05);" width="100%" height="600" frameborder="0" scrolling="no"></iframe>
+        <!-- Google Calendar embed end -->
+
+        <a href="mailto:hello@romoe.com" class="btn btn-ghost contact-instead">Contact Us Instead</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">roMoe</div>
+    <ul class="footer-links">
+      <li><a href="#">Privacy</a></li>
+      <li><a href="#">Terms</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+    <span class="footer-copy">© 2026 roMoe. All rights reserved.</span>
+  </footer>
+
+  <script>
+    // CUSTOM CURSOR
+    const cursor     = document.getElementById('cursor');
+    const cursorRing = document.getElementById('cursor-ring');
+    let mx = -100, my = -100;
+    let rx = -100, ry = -100;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX;
+      my = e.clientY;
+    });
+
+    (function loop() {
+      cursor.style.left = mx + 'px';
+      cursor.style.top  = my + 'px';
+
+      rx += (mx - rx) * 0.14;
+      ry += (my - ry) * 0.14;
+      cursorRing.style.left = rx + 'px';
+      cursorRing.style.top  = ry + 'px';
+
+      requestAnimationFrame(loop);
+    })();
+
+    const interactives = document.querySelectorAll('a, button, .btn, .nav-links a, .footer-links a');
+    interactives.forEach(el => {
+      el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+      el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+    });
+
+    const darkSections = document.querySelectorAll('#section2, #section5, footer');
+    const cursorObserver = new IntersectionObserver(entries => {
+      const anyDark = [...darkSections].some(sec => {
+        const r = sec.getBoundingClientRect();
+        return r.top <= window.innerHeight / 2 && r.bottom >= window.innerHeight / 2;
+      });
+      document.body.classList.toggle('cursor-light', anyDark);
+    }, { threshold: Array.from({length: 20}, (_, i) => i / 20) });
+
+    darkSections.forEach(s => cursorObserver.observe(s));
+
+    // PARALLAX EFFECTS
+    const heroContent = document.getElementById('heroContent');
+    const heroMedia   = document.getElementById('heroMedia');
+    const parallaxContainers = document.querySelectorAll('.section-text, .booking-container, .cta-text');
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      if (heroContent) heroContent.style.transform = `translateY(${y * 0.28}px)`;
+      if (heroMedia) heroMedia.style.transform   = `translateY(${y * 0.12}px)`;
+
+      // subtle text parallax globally
+      parallaxContainers.forEach(el => {
+        // use parent container to avoid transform feedback loop
+        const rectTop = el.parentElement.getBoundingClientRect().top;
+        const progress = rectTop / window.innerHeight;
+        el.style.transform = `translateY(${progress * 60}px)`;
+      });
+    }, { passive: true });
+
+    const robotImg = document.getElementById('robotImg');
+    window.addEventListener('scroll', () => {
+      if (!robotImg) return;
+      const sec = document.getElementById('section3');
+      const r   = sec.getBoundingClientRect();
+      const progress = -r.top / (window.innerHeight * 1.5);
+      robotImg.style.transform = `translateY(${progress * 24}px) scale(1.04)`;
+    }, { passive: true });
+
+    // SCROLL REVEAL
+    const reveals = document.querySelectorAll('.reveal');
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          revealObserver.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
+
+    reveals.forEach(el => revealObserver.observe(el));
+  </script>
+</body>
+</html>
